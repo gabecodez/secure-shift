@@ -54,6 +54,7 @@ export function startGame(options) {
   const trackerDirection = document.querySelector('#tracker-direction');
   const trackerName = document.querySelector('#tracker-name');
   const trackerDistance = document.querySelector('#tracker-distance');
+  const waypoint = document.querySelector('#waypoint');
   const progress = document.querySelector('#progress');
   const interact = document.querySelector('#interact');
   const touchPad = document.querySelector('#touch-pad');
@@ -94,8 +95,7 @@ export function startGame(options) {
     stop();
     prompt.hidden = true;
     focus();
-    options.act(objective);
-    announce(objective.step.result);
+    options.act(objective, () => announce(objective.step.result));
   }
 
   function updateHud(pos, objectives, candidate, tracking) {
@@ -109,7 +109,9 @@ export function startGame(options) {
       const bearing = (Math.atan2(deltaX, -deltaZ) + world.bearing()) / (Math.PI / 4);
       const direction = arrows[((Math.round(bearing) % 8) + 8) % 8];
       const range = Math.max(1, Math.round(Math.hypot(deltaX, deltaZ)));
-      const distance = `${range} m · Incident ${tracking.incident.number}`;
+      const search = tracking.step.at === 'tablet' && range < 16;
+      const distance = search ? `Tablet signal · ${range < 5 ? 'strong' : range < 10 ? 'medium' : 'weak'}` :
+        `${range} m · Incident ${tracking.incident.number}`;
       if (trackerDirection.textContent !== direction) trackerDirection.textContent = direction;
       if (trackerName.textContent !== tracking.location.name) trackerName.textContent = tracking.location.name;
       if (trackerDistance.textContent !== distance) trackerDistance.textContent = distance;
@@ -135,18 +137,31 @@ export function startGame(options) {
     const turn = Number(keys.has('KeyZ')) - Number(keys.has('KeyX'));
     if (turn) world.rotate(turn * dt * 1.8);
     world.move(axis('right', 'left'), axis('down', 'up'), dt, keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const { position } = world;
     const state = options.state();
-    const objectives = activeObjectives(state);
+    world.update(dt, !reduceMotion.matches, state);
+    const { position } = world;
+    const objectives = activeObjectives(state).map(objective => ({
+      ...objective, location: world.location(objective.step.at, objective.location)
+    }));
     const distance = location => Math.hypot(location.x - position.x, location.z + .9 - position.z);
     objectives.sort((a, b) => distance(a.location) - distance(b.location));
     const tracking = objectives.find(item => item.incident.id === options.tracked()) ?? objectives[0];
     near = tracking && distance(tracking.location) < 2.35 ? tracking :
       objectives.find(item => distance(item.location) < 2.35);
     updateHud(position, objectives, near, tracking);
-    const nextMap = [position.x, position.z, tracking?.incident.id, ...incidents.map(incident => state[incident.id] ?? 0)].join();
+    const nextMap = [
+      position.x, position.z, tracking?.incident.id,
+      ...objectives.map(item => `${item.step.at}:${Math.round(item.location.x * 3)}`)
+    ].join();
     if (frameDirty || moving || turn || nextMap !== mapState || !reduceMotion.matches) {
       world.draw(dt, !reduceMotion.matches, new Set(objectives.map(item => item.step.at)), state);
+      const hint = tracking && !near && world.project(tracking.location, 5.35);
+      waypoint.hidden = !hint?.visible;
+      if (hint?.visible) {
+        waypoint.style.transform = `translate(${Math.round(hint.x * canvas.clientWidth)}px, ${Math.round(hint.y * canvas.clientHeight)}px)`;
+        const ticket = waypoint.firstElementChild;
+        if (ticket.textContent !== tracking.incident.number) ticket.textContent = tracking.incident.number;
+      }
     }
     if (nextMap !== mapState) {
       drawMap(map, position, objectives, tracking);
@@ -211,6 +226,7 @@ export function startGame(options) {
   document.querySelector('#unavailable').hidden = true;
   world.resize();
   focus();
+  if (options.briefing) announce(options.briefing);
   requestAnimationFrame(update);
 
   return {

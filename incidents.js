@@ -15,7 +15,7 @@ export const incidents = [
     id: 'mail', number: '01', title: 'False Dispatch', color: '#c2a8ff',
     story: 'A payroll notice in the Admin Office is pushing staff to open an unexpected link.',
     steps: [
-      { at: 'inbox', action: 'Inspect message header', detail: 'The sender’s address does not match Payroll. The notice claims access will expire in ten minutes.',
+      { at: 'inbox', action: 'Open the mail workstation', detail: 'A suspicious payroll notice arrived at this workstation.',
         result: 'You left the link untouched. Use the campus directory to verify the notice through a trusted channel.' },
       { at: 'directory', action: 'Call Payroll from the directory', detail: 'The directory lists a verified internal Payroll extension.',
         result: 'Payroll confirmed the notice was fake. Take the message details to Security Control.' },
@@ -27,7 +27,7 @@ export const incidents = [
     id: 'records', number: '02', title: 'Wrong Route', color: '#9df7d7',
     story: 'A courier cart at the Loading Dock has a sealed patient packet routed to general outgoing mail.',
     steps: [
-      { at: 'cart', action: 'Pull sealed packet from dispatch', detail: 'The address on the route label does not match the authorized internal transfer.',
+      { at: 'cart', action: 'Stop the courier cart', detail: 'The courier is making rounds at the loading dock. Check the route before the packet leaves campus.',
         result: 'You intercepted the packet before it left. Keep it sealed and confirm the handoff at Clinic Intake.' },
       { at: 'intake', action: 'Verify the recipient and packet label', detail: 'The intake clerk can confirm the destination against the authorized transfer record.',
         result: 'Intake confirmed the Records Vault is the authorized destination. Take the sealed packet there.' },
@@ -39,7 +39,7 @@ export const incidents = [
     id: 'access', number: '03', title: 'Ghost Sign-In', color: '#ff9c9e',
     story: 'An unexpected sign-in approval request has appeared at the Staff Workroom.',
     steps: [
-      { at: 'signIn', action: 'Deny and record the sign-in prompt', detail: 'Nobody at this workstation initiated the sign-in. The approval prompt is still pending.',
+      { at: 'signIn', action: 'Open the sign-in alert', detail: 'Nobody at this workstation initiated the sign-in. The approval prompt is still pending.',
         result: 'You denied the request and noted the time. Report the unexpected prompt to Security Control.' },
       { at: 'security', action: 'File account security alert', detail: 'Security needs the time and workstation so the team can investigate.',
         result: 'Security can investigate the account. You refused an unexpected MFA request and reported it promptly.' }
@@ -49,7 +49,7 @@ export const incidents = [
     id: 'device', number: '04', title: 'Last Stop', color: '#ffcb81',
     story: 'A work tablet was left on a bench at the Transit Shelter.',
     steps: [
-      { at: 'tablet', action: 'Secure the unattended tablet', detail: 'The tablet is still at the shelter. Handle it without opening apps or searching for the owner.',
+      { at: 'tablet', action: 'Examine the unattended tablet', detail: 'The tablet is still at the shelter. Keep the screen locked and check the exterior.',
         result: 'You secured the tablet. Bring it to the IT Workshop with the location where you found it.' },
       { at: 'tech', action: 'Log and hand the tablet to IT', detail: 'IT can identify the owner and assess whether any further steps are needed.',
         result: 'You documented the location and handed the device to IT. The team can now assess possible exposure.' }

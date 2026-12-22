@@ -14,12 +14,13 @@
 <body>
   <main id="landing">
     <div class="landing-art" aria-hidden="true"></div>
+    <div class="landing-brand"><span aria-hidden="true">◈</span> SECURE SHIFT</div>
     <div class="landing-content">
-      <p class="signal-label"><i></i> CAMPUS SECURITY SIMULATION</p>
-      <h1>Secure Shift<span>Night Patrol</span></h1>
-      <p class="intro">The campus is quiet. Dispatch has four open incidents. Walk the grounds, pick up the trail, and stop small security mistakes from spreading.</p>
+      <p class="signal-label"><i></i> CAMPUS SECURITY OPERATIONS</p>
+      <h1>Night<br><span>Patrol</span></h1>
+      <p class="intro">Four incidents. One overnight shift. Follow dispatch through a rain-soaked healthcare campus and contain each threat before it spreads.</p>
       <button id="play" class="button primary" type="button">Play Night Patrol <span aria-hidden="true">→</span></button>
-      <p class="landing-note">Keyboard or touch · Progress saves on this device</p>
+      <p class="landing-note">Keyboard or touch <span>·</span> Progress saves on this device</p>
     </div>
     <button class="text-button landing-guide" type="button" data-panel="guide">Field guide</button>
     <noscript><p>Enable JavaScript to play.</p></noscript>
@@ -33,6 +34,7 @@
       <div class="patch"><span class="signal-label"><i></i> NIGHT PATROL</span><strong id="progress">0 / 4 contained</strong></div>
       <div class="game-actions">
         <button type="button" class="button hud-button" data-panel="dispatch">Dispatch <kbd>J</kbd></button>
+        <button type="button" class="button hud-button" id="sound" aria-pressed="true">Sound <span aria-hidden="true">◉</span></button>
         <button type="button" class="button hud-button" id="exit">Exit <kbd>Esc</kbd></button>
       </div>
     </header>
@@ -41,6 +43,7 @@
       <span id="tracker-direction" aria-hidden="true">↑</span>
       <div><strong id="tracker-name"></strong><span id="tracker-distance"></span></div>
     </div>
+    <div id="waypoint" class="waypoint" aria-hidden="true" hidden><span></span></div>
     <div class="radar" id="radar">
       <div><span>CAMPUS MAP</span><strong>N ↑</strong></div>
       <canvas id="map" width="236" height="220" aria-label="Campus map with north at the top"></canvas>

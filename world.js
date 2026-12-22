@@ -1,6 +1,20 @@
 import * as THREE from './vendor/three.module.min.js';
+import { dressCampus } from './scenery.js';
 
 const surface = new THREE.BoxGeometry(1, 1, 1);
+const tailoring = new THREE.BoxGeometry(1, 1, 1, 4, 4, 4);
+{
+  const points = tailoring.getAttribute('position');
+  const point = new THREE.Vector3();
+  const inner = new THREE.Vector3();
+  for (let index = 0; index < points.count; index++) {
+    point.fromBufferAttribute(points, index);
+    inner.copy(point).clampScalar(-.35, .35);
+    point.sub(inner).normalize().multiplyScalar(.15).add(inner);
+    points.setXYZ(index, point.x, point.y, point.z);
+  }
+  tailoring.computeVertexNormals();
+}
 const lambert = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const glow = color => new THREE.MeshBasicMaterial({ color });
 const metal = lambert(0x354759);
@@ -10,7 +24,6 @@ const ivory = lambert(0xb7afa0);
 const amber = glow(0xffba6d);
 const cyan = glow(0x7bb6d2);
 const white = glow(0xc5def0);
-const clearedLight = glow(0xafffc4);
 
 import { locations } from './incidents.js';
 
@@ -32,6 +45,14 @@ export const districts = [
 
 function box(parent, width, height, depth, x, y, z, material) {
   const mesh = new THREE.Mesh(surface, material);
+  mesh.position.set(x, y, z);
+  mesh.scale.set(width, height, depth);
+  parent.add(mesh);
+  return mesh;
+}
+
+function fitted(parent, width, height, depth, x, y, z, material) {
+  const mesh = new THREE.Mesh(tailoring, material);
   mesh.position.set(x, y, z);
   mesh.scale.set(width, height, depth);
   parent.add(mesh);
@@ -124,7 +145,20 @@ function pavement(scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), groundMaterial());
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
-  const asphalt = lambert(0x263342);
+  const roadMap = texture(128, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#273541';
+    ctx.fillRect(0, 0, w, h);
+    for (const [x, color] of [[5, '#7ca7ad38'], [w - 14, '#70bad143'], [w * .48, '#08152467']]) {
+      const track = ctx.createLinearGradient(x - 9, 0, x + 9, 0);
+      track.addColorStop(0, '#00000000');
+      track.addColorStop(.49, color);
+      track.addColorStop(1, '#00000000');
+      ctx.fillStyle = track;
+      ctx.fillRect(x - 9, 0, 18, h);
+    }
+    dust(ctx, w, h, 5100);
+  });
+  const asphalt = new THREE.MeshLambertMaterial({ map: roadMap });
   const curb = lambert(0x687b84);
   const line = glow(0xa9a477);
   box(scene, 11, .018, 103, 0, .008, 0, asphalt);
@@ -250,6 +284,17 @@ function station(scene, id, location, collision) {
     box(group, 2.23, .94, .94, 0, .47, 0, metal);
     box(group, 2.28, .07, .08, 0, .9, .49, accent);
   }
+  if (cart) {
+    for (const x of [-.91, .91]) {
+      for (const z of [-.45, .45]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .13, 8), dark);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, .18, z);
+        group.add(wheel);
+      }
+    }
+    box(group, 2.45, .085, .65, 0, .44, 0, metal);
+  }
   if (locker) {
     box(group, 1.43, 1.88, 1.12, 0, 1.6, -.11, metal);
     box(group, 1.22, 1.59, .04, 0, 1.6, .46, dark);
@@ -281,8 +326,9 @@ function station(scene, id, location, collision) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(0, .062, 1.55);
   group.add(ring);
-  collision.push({ x: location.x, z: location.z - .79, width: 2.4, depth: 1.27 });
-  return { id, marker, ring, prop };
+  const collider = { x: location.x, z: location.z - .79, width: 2.4, depth: 1.27 };
+  collision.push(collider);
+  return { id, marker, ring, prop, group, collider };
 }
 
 function buildCampus(scene) {
@@ -315,6 +361,7 @@ function buildCampus(scene) {
 
 function batchScenery(scene, stations) {
   const movable = new Set(stations.map(station => station.prop));
+  stations.find(station => station.id === 'cart').group.traverse(mesh => movable.add(mesh));
   const batches = new Map();
   scene.updateMatrixWorld(true);
   scene.traverse(mesh => {
@@ -332,27 +379,34 @@ function batchScenery(scene, stations) {
     scene.add(batch);
   }
 }
-function makeAvatar(scene) {
+function makeAvatar(scene, jacket = 0x3e716e, stripe = 0xd8ae63) {
   const character = new THREE.Group();
   const rig = new THREE.Group();
   scene.add(character);
   character.add(rig);
-  const coat = lambert(0x91d9c7);
-  const cuff = lambert(0x567f86);
-  const pants = lambert(0x31466e);
+  const coat = lambert(jacket);
+  const cuff = lambert(0x294849);
+  const pants = lambert(0x27303a);
   const hair = lambert(0x2c2533);
   const skin = lambert(0xba7c62);
   const shoe = lambert(0x283746);
-  const patch = glow(0xb0eed9);
-  box(rig, .59, .58, .30, 0, 1.10, 0, coat);
-  box(rig, .63, .16, .32, 0, 1.34, 0, coat);
-  box(rig, .5, .12, .28, 0, .81, 0, cuff);
-  box(rig, .31, .29, .28, 0, 1.64, .018, skin);
-  box(rig, .35, .135, .32, 0, 1.765, .016, hair);
-  box(rig, .34, .17, .078, 0, 1.655, -.107, hair);
-  box(rig, .245, .09, .055, 0, 1.625, .17, dark);
-  box(rig, .24, .105, .016, 0, 1.2, -.157, cuff);
-  box(rig, .12, .03, .016, 0, 1.2, -.168, patch);
+  const patch = glow(stripe);
+  fitted(rig, .57, .58, .325, 0, 1.10, 0, coat);
+  fitted(rig, .66, .27, .33, 0, 1.27, 0, coat);
+  fitted(rig, .49, .17, .31, 0, .82, 0, cuff);
+  fitted(rig, .19, .21, .22, 0, 1.45, .02, skin);
+  fitted(rig, .319, .32, .295, 0, 1.625, .018, skin);
+  fitted(rig, .35, .16, .326, 0, 1.758, .012, hair);
+  fitted(rig, .33, .22, .15, 0, 1.67, -.078, hair);
+  fitted(rig, .32, .18, .22, 0, 1.40, -.081, cuff);
+  fitted(rig, .075, .055, .064, 0, 1.61, .17, skin);
+  for (const side of [-1, 1]) box(rig, .051, .024, .012, side * .071, 1.653, .161, hair);
+  box(rig, .59, .07, .018, 0, 1.22, -.157, patch);
+  fitted(rig, .39, .44, .18, -.04, 1.045, -.225, cuff);
+  fitted(rig, .39, .12, .178, -.04, 1.206, -.228, coat);
+  box(rig, .25, .025, .017, -.04, 1.155, -.31, patch);
+  const strap = box(rig, .065, .59, .024, -.18, 1.11, .166, dark);
+  strap.rotation.z = -.48;
   box(rig, .104, .13, .018, .16, 1.2, .158, ivory);
 
   const arms = [];
@@ -362,17 +416,20 @@ function makeAvatar(scene) {
     leg.position.set(side * .16, .8, 0);
     rig.add(leg);
     legs.push(leg);
-    box(leg, .21, .65, .235, 0, -.339, 0, pants);
-    box(leg, .24, .155, .36, 0, -.719, .07, shoe);
-    box(leg, .245, .032, .365, 0, -.781, .07, ivory);
+    fitted(leg, .22, .42, .242, 0, -.20, 0, pants);
+    fitted(leg, .17, .39, .205, 0, -.5, -.012, pants);
+    fitted(leg, .22, .195, .34, 0, -.70, .067, shoe);
+    fitted(leg, .225, .039, .34, 0, -.777, .067, ivory);
 
     const arm = new THREE.Group();
     arm.position.set(side * .375, 1.31, 0);
     rig.add(arm);
     arms.push(arm);
-    box(arm, .175, .39, .22, 0, -.195, 0, coat);
+    fitted(arm, .205, .36, .252, 0, -.14, 0, coat);
+    fitted(arm, .165, .21, .198, 0, -.307, .019, coat);
+    box(arm, .177, .052, .225, 0, -.16, 0, patch);
     box(arm, .165, .085, .202, 0, -.394, 0, cuff);
-    box(arm, .155, .15, .177, 0, -.467, .016, skin);
+    fitted(arm, .143, .151, .164, 0, -.467, .016, skin);
   }
 
   const shadowMap = texture(64, 64, (ctx, w) => {
@@ -395,24 +452,42 @@ function makeAvatar(scene) {
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1c2941);
-  scene.fog = new THREE.Fog(0x25354d, 31, 100);
-  scene.add(new THREE.HemisphereLight(0xb4d5ff, 0x574660, 2.0));
-  const key = new THREE.DirectionalLight(0xffe2c3, 1.35);
+  scene.background = new THREE.Color(0x213044);
+  scene.fog = new THREE.Fog(0x26364a, 22, 99);
+  scene.add(new THREE.HemisphereLight(0xc1d7f5, 0x586067, 1.75));
+  const key = new THREE.DirectionalLight(0xffdeb3, 1.65);
   key.position.set(-12, 14, 7);
   scene.add(key);
+  const entrance = new THREE.PointLight(0xffb16c, 55, 18, 2);
+  entrance.position.set(4.8, 3.5, 8.5);
+  scene.add(entrance);
+  const lobby = new THREE.PointLight(0x7cdacb, 70, 22, 2);
+  lobby.position.set(32, 4.2, -11.3);
+  scene.add(lobby);
   const { collision, stations } = buildCampus(scene);
+  const weather = dressCampus(scene, districts, { box, texture, lambert, glow, collision });
   batchScenery(scene, stations);
   const avatar = makeAvatar(scene);
+  const courier = makeAvatar(scene, 0x8a6744, 0xe0c387);
+  const staff = [
+    { actor: makeAvatar(scene, 0x495d82, 0x83bddd), x: -17, z: 17, length: 5, offset: 1 },
+    { actor: makeAvatar(scene, 0x68837f, 0xa9d3ac), x: 22, z: -28, length: 6, offset: 4 },
+    { actor: makeAvatar(scene, 0x746152, 0xd6a97f), x: -16, z: -23, length: 5, offset: 6 }
+  ];
+  const cart = stations.find(station => station.id === 'cart');
   const parcel = box(avatar.rig, .38, .33, .2, -.48, .88, -.03, ivory);
   const tablet = box(avatar.rig, .24, .37, .09, .47, .88, -.03, cyan);
   const camera = new THREE.PerspectiveCamera(59, 1, .14, 115);
   const target = new THREE.Vector3();
+  const projection = new THREE.Vector3();
   const pos = avatar.character.position;
   let facing = Math.PI;
   let movement = 0;
   let gait = 0;
   let orbit = 0;
+  let followDistance = 1;
+  let running = false;
+  let shiftSeconds = 0;
   pos.set(0, 0, 23);
 
   function resize() {
@@ -437,6 +512,7 @@ export function createWorld(canvas) {
     const turn = Math.atan2(Math.sin(direction - facing), Math.cos(direction - facing));
     facing += turn * Math.min(1, dt * 14);
     const speed = sprint ? 14 : 8.3;
+    running = sprint;
     const nextX = pos.x + Math.sin(direction) * dt * speed;
     const nextZ = pos.z + Math.cos(direction) * dt * speed;
     if (clearAt(nextX, pos.z)) pos.x = nextX;
@@ -445,8 +521,9 @@ export function createWorld(canvas) {
 
   function draw(dt, animate, active, state) {
     avatar.character.rotation.y = facing;
-    gait += dt * 13 * movement;
-    const swing = animate ? Math.sin(gait) * .55 * movement : 0;
+    gait += dt * (running ? 17 : 12) * movement;
+    const swing = animate ? Math.sin(gait) * (running ? .78 : .48) * movement : 0;
+    avatar.rig.rotation.x = movement * (running ? .13 : .045);
     avatar.rig.position.y = animate ? Math.abs(Math.sin(gait)) * .074 * movement : 0;
     avatar.legs[0].rotation.x = swing;
     avatar.legs[1].rotation.x = -swing;
@@ -455,15 +532,31 @@ export function createWorld(canvas) {
 
     parcel.visible = state.records > 0 && state.records < 3;
     tablet.visible = state.device === 1;
+    courier.character.position.set(cart.group.position.x - 1.51, 0, cart.group.position.z - .38);
+    const courierMoving = animate && !state.records;
+    const courierBeat = Math.sin(shiftSeconds * 7) * .29 * Number(courierMoving);
+    courier.character.rotation.y = Math.cos(shiftSeconds * .64) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    courier.legs[0].rotation.x = courierBeat;
+    courier.legs[1].rotation.x = -courierBeat;
+    for (const { actor, x, z, length, offset } of staff) {
+      const time = shiftSeconds + offset;
+      actor.character.position.set(x + Math.sin(time * .32) * length, 0, z);
+      actor.character.rotation.y = Math.cos(time * .32) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      actor.legs[0].rotation.x = animate ? Math.sin(time * 8) * .48 : 0;
+      actor.legs[1].rotation.x = -actor.legs[0].rotation.x;
+      actor.arms[0].rotation.x = -actor.legs[0].rotation.x / 2;
+      actor.arms[1].rotation.x = -actor.legs[1].rotation.x / 2;
+    }
     for (const [index, stationView] of stations.entries()) {
-      stationView.marker.visible = stationView.ring.visible = active.has(stationView.id);
+      const search = stationView.id === 'tablet' && pos.distanceTo(stationView.group.position) > 5.8;
+      stationView.marker.visible = stationView.ring.visible = active.has(stationView.id) && !search;
       stationView.marker.rotation.y += animate ? dt * 1.38 : 0;
       stationView.marker.position.y = 4.45 + (animate ? .26 * Math.sin(performance.now() / 330 + index) : 0);
       if (stationView.prop) stationView.prop.visible = stationView.id === 'tablet' ? !state.device : !state.records;
     }
     const wide = camera.aspect >= 1.1;
     const side = wide ? 1.25 : .38;
-    const distance = wide ? 7.8 : 6.5;
+    const distance = wide ? 6.8 : 5.9;
     const sin = Math.sin(orbit);
     const cos = Math.cos(orbit);
     const offsetX = side * cos + distance * sin;
@@ -477,17 +570,41 @@ export function createWorld(canvas) {
         break;
       }
     }
-    camera.position.set(pos.x + offsetX * follow, (wide ? 6.15 : 5.7) * (.62 + follow * .38), pos.z + offsetZ * follow);
-    const ahead = (wide ? 5.1 : 4.3) * follow;
-    target.set(pos.x - sin * ahead, 1.35, pos.z - cos * ahead);
+    followDistance = follow < followDistance ? follow : THREE.MathUtils.lerp(followDistance, follow, Math.min(1, dt * 8));
+    camera.position.set(pos.x + offsetX * followDistance, (wide ? 4.9 : 4.8) * (.66 + followDistance * .34), pos.z + offsetZ * followDistance);
+    const ahead = (wide ? 4.7 : 3.8) * followDistance;
+    target.set(pos.x - sin * ahead, 1.55, pos.z - cos * ahead);
     camera.lookAt(target);
+    weather(pos, dt, animate);
     renderer.render(scene, camera);
   }
 
   return {
     resize, move, draw, position: pos,
+    project(location, height) {
+      const point = projection.set(location.x, height, location.z).project(camera);
+      return { x: (point.x + 1) / 2, y: (1 - point.y) / 2,
+        visible: point.z > -1 && point.z < 1 && Math.abs(point.x) < .7 && point.y < .62 && point.y > -.65 };
+    },
+    update(dt, animate, state) {
+      if (!animate) return;
+      shiftSeconds += dt;
+      if (!state.records) {
+        cart.group.position.x = locations.cart.x + Math.sin(shiftSeconds * .64) * 3.25;
+        cart.collider.x = cart.group.position.x;
+      }
+    },
+    location(id, original) {
+      return id === 'cart' ? { ...original, x: cart.group.position.x } : original;
+    },
     rotate(amount) { orbit += amount; },
     bearing() { return orbit; },
-    reset() { pos.set(0, 0, 23); orbit = 0; facing = Math.PI; }
+    reset() {
+      pos.set(0, 0, 23);
+      orbit = 0;
+      facing = Math.PI;
+      shiftSeconds = 0;
+      cart.group.position.x = cart.collider.x = locations.cart.x;
+    }
   };
 }

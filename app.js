@@ -1,10 +1,13 @@
 import { activeObjectives, incidents, storageKey } from './incidents.js';
+import { renderWorkbench, workbenchFor } from './workbench.js';
+import { campusAudio } from './audio.js';
 
 const game = document.querySelector('#game');
 const landing = document.querySelector('#landing');
 const dialog = document.querySelector('#overlay');
 const panel = document.querySelector('#panel');
 const play = document.querySelector('#play');
+const audio = campusAudio(document.querySelector('#sound'));
 let state = load();
 let tracked;
 let gameInstance;
@@ -61,6 +64,7 @@ function showPanel(name) {
         const objective = objectives.find(item => item.incident === incident);
         return `<li><h3>${incident.number} / ${incident.title}</h3>
           <p>${objective ? incident.story : incident.steps.at(-1).result}</p>${objective ?
+          `<p class="case-stage">STEP ${(state[incident.id] ?? 0) + 1} / ${incident.steps.length} · ${objective.location.name}</p>` : ''}${objective ?
           `<button class="button" type="button" data-track="${incident.id}">${tracked === incident.id ? 'Tracking' : 'Track'} ${objective.location.name}</button>` :
           '<p class="contained">✓ Contained</p>'}</li>`;
       }).join('')}</ul>
@@ -68,6 +72,10 @@ function showPanel(name) {
       ${!objectives.length ? '<button class="button" type="button" data-panel="reset">Play another patrol</button>' : ''}</div>`;
   }
 
+  openPanel();
+}
+
+function openPanel() {
   if (!dialog.open) {
     focusReturn = document.activeElement;
     (game.hidden ? document.body : game).append(dialog);
@@ -76,25 +84,44 @@ function showPanel(name) {
   panel.querySelector('h2').focus();
 }
 
+function performAction(objective, onComplete) {
+  function complete() {
+    updateState(objective.incident);
+    audio.cue(state[objective.incident.id] === objective.incident.steps.length);
+    if (activeObjectives(state).length === 0) showPanel('dispatch');
+    else if (dialog.open) dialog.close();
+    onComplete();
+  }
+
+  const workbench = workbenchFor(objective.step.at);
+  if (!workbench) {
+    complete();
+    return;
+  }
+  panelName = 'workbench';
+  renderWorkbench(panel, workbench, complete);
+  openPanel();
+}
+
 function enterGame() {
   landing.hidden = true;
   game.hidden = false;
   if (game.requestFullscreen) game.requestFullscreen().catch(() => {});
+  audio.start();
   if (!initialization) {
     initialization = import('./game.js').then(({ startGame }) => {
       gameInstance = startGame({
         state: () => state,
         tracked: () => tracked,
         paused: () => dialog.open || game.hidden,
-        act: objective => {
-          updateState(objective.incident);
-          if (!activeObjectives(state).length) showPanel('dispatch');
-        },
+        act: performAction,
+        briefing: activeObjectives(state).length ? 'You’re on the clock. Open Dispatch to review the active cases, or follow the tracker to the closest incident.' : '',
         dispatch: () => showPanel('dispatch')
       });
     }).catch(() => {
       document.querySelector('#loading').hidden = true;
       document.querySelector('#unavailable').hidden = false;
+      audio.stop();
       document.querySelector('#return').focus();
       initialization = undefined;
     });
@@ -106,6 +133,7 @@ function exitGame() {
   if (dialog.open) dialog.close();
   if (document.fullscreenElement === game) document.exitFullscreen().catch(() => {});
   game.hidden = true;
+  audio.stop();
   landing.hidden = false;
   gameInstance?.stop();
   play.focus();
