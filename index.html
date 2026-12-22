@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Practice phishing defense, account safety and protecting patient information in a retro cybersecurity arcade.">
+  <meta name="description" content="Explore a retro 3D workplace and practice phishing defense, account safety and protecting patient information.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Secure Shift | Cybersecurity Training Arcade</title>
   <link rel="icon" href="./assets/favicon.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./game.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -20,7 +21,7 @@
         <span>Secure<span class="brand-accent">Shift</span><small>TRAINING ARCADE</small></span>
       </a>
       <nav aria-label="Main navigation">
-        <a class="nav-current" href="#missions">Missions</a>
+        <a class="nav-current" href="#game-title">Training floor</a>
         <button class="nav-link" type="button" data-open="field-guide">Field guide</button>
       </nav>
       <button type="button" class="progress-chip" data-open="progress"><span aria-hidden="true">◈</span> <span id="xp">0 XP</span><span class="sr-only">, view my progress</span></button>
@@ -28,15 +29,51 @@
   </header>
 
   <main id="main" class="shell">
-    <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-art" src="./assets/workstation.webp" width="1200" height="800" alt="">
-      <div class="hero-content">
-        <p class="eyebrow"><span class="signal"></span> CYBERSECURITY TRAINING</p>
-        <h1 id="hero-title">Clock in.<br><em>Stay secure.</em></h1>
-        <p class="hero-copy">Your shift starts here. Spot scams, protect patient data, and build habits that keep your workplace safe.</p>
-        <div class="hero-actions">
-          <button id="start" type="button" class="button primary">Start training <span aria-hidden="true">→</span></button>
-          <span class="time"><span aria-hidden="true">◷</span> About 10 min</span>
+    <section class="training-floor" aria-labelledby="game-title">
+      <div class="floor-heading">
+        <div>
+          <p class="eyebrow"><span class="signal"></span> CYBERSECURITY TRAINING GAME</p>
+          <h1 id="game-title">Training Floor</h1>
+        </div>
+        <div class="floor-objective">
+          <span class="objective-icon" aria-hidden="true">◇</span>
+          <div><strong>Shift objective</strong><span>Find and clear all four terminals</span></div>
+        </div>
+      </div>
+      <div class="game-frame" id="game-frame">
+        <div class="scene" id="scene">
+          <canvas id="world" tabindex="0" aria-label="3D training floor" aria-describedby="controls-description"></canvas>
+          <div class="scanlines" aria-hidden="true"></div>
+          <div class="location" aria-hidden="true"><span class="signal"></span> OPERATIONS / FLOOR 01</div>
+          <div class="radar" id="radar" aria-hidden="true">
+            <span>FLOOR MAP</span>
+            <canvas id="map" width="144" height="116"></canvas>
+          </div>
+          <div class="game-intro" id="game-intro">
+            <div class="intro-copy"><strong>Ready for your shift?</strong><span>Explore the floor and approach a terminal to begin a mission.</span></div>
+            <button id="start" type="button" class="button primary" disabled>Enter floor <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="terminal-hud" class="terminal-hud" hidden>
+            <div id="nearby-status" role="status"></div>
+            <button id="interact" class="button primary" type="button" hidden>Use terminal <span aria-hidden="true">↵</span></button>
+          </div>
+          <div class="touch-pad" id="touch-pad" aria-label="Touch movement" hidden>
+            <button type="button" class="move-up" data-move="up" aria-label="Move forward">▲</button>
+            <button type="button" class="move-left" data-move="left" aria-label="Move left">◀</button>
+            <button type="button" class="move-down" data-move="down" aria-label="Move backward">▼</button>
+            <button type="button" class="move-right" data-move="right" aria-label="Move right">▶</button>
+          </div>
+          <div class="game-fallback" id="game-fallback" hidden>
+            <h2>3D floor unavailable</h2>
+            <p>You can still complete all four simulations from the mission log.</p>
+            <a class="button primary" href="#missions">Open mission log</a>
+          </div>
+        </div>
+        <div class="control-bar" id="controls-description">
+          <span class="desktop-controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys <strong>Move</strong></span>
+          <span class="desktop-controls"><kbd>E</kbd> <strong>Use terminal</strong></span>
+          <span class="touch-controls"><strong>Move with the arrow pad. Tap a nearby terminal’s action to use it.</strong></span>
+          <a href="#missions">Open mission log <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </section>
@@ -44,8 +81,8 @@
     <section class="missions" id="missions" aria-labelledby="mission-title">
       <div class="section-top">
         <div>
-          <h2 id="mission-title">Choose your mission</h2>
-          <p>Four short simulations for the decisions you make at work.</p>
+          <h2 id="mission-title">Mission log</h2>
+          <p>Find these terminals on the training floor, or open a mission here.</p>
         </div>
         <button type="button" class="progress-card" data-open="progress">
           <span id="count">0 / 4 complete</span>

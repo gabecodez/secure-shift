@@ -5,7 +5,6 @@ const dialog = document.querySelector('#overlay');
 const panel = document.querySelector('#panel');
 const windowLabel = document.querySelector('#window-label');
 const grid = document.querySelector('#mission-grid');
-const start = document.querySelector('#start');
 
 let saved = loadProgress();
 let view;
@@ -63,8 +62,6 @@ function updateDashboard() {
   document.querySelector('#xp').textContent = `${xp} XP`;
   document.querySelector('#count').textContent = `${complete} / ${missions.length} complete`;
   document.querySelector('#completion').value = complete;
-  start.firstChild.textContent = complete === missions.length ? 'View results ' :
-    Object.values(saved).some(entry => entry.decisions.length || entry.best !== undefined) ? 'Continue training ' : 'Start training ';
   for (const button of cardButtons) {
     const mission = missions.find(item => item.id === button.dataset.mission);
     const progress = saved[mission.id];
@@ -233,12 +230,6 @@ document.addEventListener('click', event => {
   }
 });
 
-start.addEventListener('click', () => {
-  const next = missions.find(mission => saved[mission.id]?.best === undefined);
-  if (next) begin(next);
-  else showProgress();
-});
-
 dialog.addEventListener('keydown', event => {
   if (view !== 'mission' || event.altKey || event.ctrlKey || event.metaKey || event.repeat || !/^[1-3]$/.test(event.key)) return;
   event.preventDefault();
@@ -251,3 +242,16 @@ dialog.addEventListener('close', () => {
 });
 
 updateDashboard();
+
+import('./game.js')
+  .then(({ startGame }) => startGame({
+    paused: () => dialog.open,
+    cleared: id => saved[id]?.best !== undefined,
+    openMission: id => begin(missions.find(mission => mission.id === id))
+  }))
+  .catch(() => {
+    document.querySelector('#game-fallback').hidden = false;
+    document.querySelector('#game-intro').hidden = true;
+    document.querySelector('#radar').hidden = true;
+    document.querySelector('#world').hidden = true;
+  });
