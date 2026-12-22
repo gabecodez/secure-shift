@@ -12,11 +12,22 @@ const cyan = glow(0x7bb6d2);
 const white = glow(0xc5def0);
 const clearedLight = glow(0xafffc4);
 
-export const stations = [
-  { id: 'phish', x: -5.3, z: 3.2, color: '#bd9aff', label: 'INBOX INTRUDER', symbol: 'MAIL' },
-  { id: 'phi', x: 5.3, z: 3.2, color: '#86e9cb', label: 'PATIENT DATA VAULT', symbol: 'PHI' },
-  { id: 'accounts', x: -5.3, z: -7.5, color: '#ffcb7c', label: 'LOCK & KEY', symbol: 'AUTH' },
-  { id: 'incidents', x: 5.3, z: -7.5, color: '#ff9ba9', label: 'RED ALERT', symbol: 'SOS' }
+import { locations } from './incidents.js';
+
+export const bounds = { x: 56, z: 52 };
+const signColors = {
+  admin: '#c2a8ff', security: '#b5d8fa', clinic: '#95e4ca',
+  records: '#95e4ca', transit: '#efd09b', loading: '#ed9e7d', tech: '#ffcb81'
+};
+
+export const districts = [
+  { name: 'ADMIN', x: -33, z: 12, width: 23, depth: 17, color: signColors.admin },
+  { name: 'SECURITY', x: -30, z: -30, width: 25, depth: 16, color: signColors.security },
+  { name: 'CLINIC', x: 36, z: -14, width: 28, depth: 17, color: signColors.clinic },
+  { name: 'RECORDS', x: 29, z: -38, width: 23, depth: 16, color: signColors.records },
+  { name: 'LOADING', x: 36, z: 29, width: 25, depth: 16, color: signColors.loading },
+  { name: 'TRANSIT', x: -23, z: 39, width: 24, depth: 12, color: signColors.transit },
+  { name: 'IT WORKSHOP', x: -42, z: -11, width: 20, depth: 14, color: signColors.tech }
 ];
 
 function box(parent, width, height, depth, x, y, z, material) {
@@ -95,17 +106,6 @@ function banner(parent, x, y, z, title, subtitle, color, width = 4.8) {
   });
 }
 
-function serverRack(parent, x, z, offset) {
-  box(parent, 1.1, 3, 1.08, x, 1.5, z, metal);
-  box(parent, .9, 2.8, .05, x, 1.5, z + .55, dark);
-  for (let i = 0; i < 9; i++) {
-    const y = .27 + i * .3;
-    box(parent, .8, .2, .08, x, y, z + .58, trim);
-    box(parent, .43, .04, .01, x - .08, y, z + .628, dark);
-    box(parent, .045, .045, .012, x + .29, y, z + .63, (i + offset) % 4 ? cyan : amber);
-  }
-}
-
 function planter(parent, x, z) {
   box(parent, .82, .65, .82, x, .325, z, ivory);
   box(parent, .73, .04, .73, x, .65, z, dark);
@@ -120,112 +120,198 @@ function planter(parent, x, z) {
   }
 }
 
-function office(scene) {
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 29), groundMaterial());
+function pavement(scene) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), groundMaterial());
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  const asphalt = lambert(0x263342);
+  const curb = lambert(0x687b84);
+  const line = glow(0xa9a477);
+  box(scene, 11, .018, 103, 0, .008, 0, asphalt);
+  box(scene, 111, .018, 8.4, 0, .009, -1, asphalt);
+  box(scene, 20, .023, 23, 0, .016, 17, metal);
+  for (const side of [-1, 1]) {
+    box(scene, .11, .04, 105, 5.65 * side, .025, 0, curb);
+    box(scene, 108, .04, .11, 0, .025, 4.4 * side - 1, curb);
+  }
+  for (let x = -50; x <= 50; x += 4) {
+    if (Math.abs(x) > 8) box(scene, 1.8, .012, .11, x, .023, -1, line);
+  }
+  for (let z = -48; z <= 48; z += 4) {
+    if (z < 4 || z > 29) box(scene, .11, .012, 1.7, 0, .023, z, line);
+  }
+  for (const z of [7.5, -8]) {
+    for (let x = -4; x <= 4; x++) box(scene, .54, .014, 1.85, x, .021, z, trim);
+  }
+  banner(scene, 0, 4.5, 5.6, 'SECURE SHIFT', 'NIGHT PATROL  /  CAMPUS CONCOURSE', '#91e9d2', 11);
+  for (const x of [-5.65, 5.65]) {
+    box(scene, .5, 5.3, .5, x, 2.65, 5.65, metal);
+    box(scene, .15, 3.8, .04, x, 2.65, 5.92, cyan);
+  }
+}
+
+function canopy(scene, district, collision) {
+  const { name, x, z, width, depth, color } = district;
+  const wallZ = z - depth * .49;
+  const roof = lambert(0x334354);
+  const accent = glow(color);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), groundMaterial());
+  floor.material.map.repeat.set(Math.ceil(width / 2.3), Math.ceil(depth / 2.3));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, -2);
+  floor.position.set(x, .035, z);
   scene.add(floor);
-  box(scene, 2.9, .015, 27.5, 0, .017, -1.7, lambert(0x4d6273));
+  box(scene, width, 6.3, .65, x, 3.16, wallZ, roof);
+  collision.push({ x, z: wallZ, width, depth: .65, tall: true });
+  box(scene, width, .31, .6, x, 5.43, z + depth * .49, metal);
+  box(scene, width, .13, .64, x, 5.15, z + depth * .49, accent);
+  box(scene, width, .12, .77, x, 3.78, wallZ, accent);
+  box(scene, width, 1.06, .76, x, .65, wallZ, dark);
   for (const side of [-1, 1]) {
-    box(scene, .07, .02, 27.5, side * 1.48, .023, -1.7, cyan);
-    box(scene, .09, .016, 25, side * 12.2, .024, -2.4, amber);
-  }
-  for (let z = 10.7; z > -13; z -= 2.25) {
-    box(scene, .1, .014, .64, 0, .028, z, lambert(0x9aaeb8));
-  }
-  box(scene, 29.6, 6.8, .5, 0, 3.4, -15, metal);
-  box(scene, 29.6, .34, .65, 0, .18, -14.65, dark);
-  box(scene, 29.6, .14, .7, 0, 4.75, -14.65, cyan);
-  box(scene, 29.6, .32, .95, 0, 5.02, -14.62, dark);
-  for (let x = -12; x <= 12; x += 4) {
-    box(scene, .38, 6.8, .45, x, 3.4, -14.55, trim);
-  }
-
-  for (const side of [-1, 1]) {
-    const x = side * 13.8;
-    box(scene, .45, 6, 26, x, 3, -2, metal);
-    box(scene, .67, .29, 26, x, .15, -2, dark);
-    box(scene, .52, .14, 26, x - side * .08, 4.1, -2, cyan);
-    for (const z of [-12, -7, -2, 3, 8]) {
-      box(scene, .68, 5.5, .32, x - side * .14, 2.75, z, trim);
-      box(scene, .64, .34, 3.2, x - side * .18, 2.05, z + 2.15, dark);
-      for (let i = 0; i < 4; i++) {
-        box(scene, .7, .035, 2.7, x - side * .17, 1.94 + .065 * i, z + 2.15, trim);
-      }
+    const pillarX = x + side * (width / 2 - .25);
+    box(scene, .6, 5.65, .6, pillarX, 2.83, z + depth * .49, metal);
+    box(scene, .84, .45, .84, pillarX, .23, z + depth * .49, trim);
+    collision.push({ x: pillarX, z: z + depth * .49, width: .75, depth: .75, tall: true });
+    box(scene, 2, 5.65, .63, x + side * (width / 2 - 1), 2.84, wallZ + .17, metal);
+    planter(scene, x + side * (width / 2 - 1.7), z + depth * .33);
+    for (let offset = 2.5; offset < width / 2 - 1; offset += 2) {
+      box(scene, 1.49, 1.42, .08, x + side * offset, 2.7, wallZ + .39, dark);
+      box(scene, 1.28, .047, .085, x + side * offset, 2.56, wallZ + .45, cyan);
     }
-    for (const z of [-10, 0, 7]) {
-      box(scene, .8, 4.7, .8, side * 11.1, 2.35, z, metal);
-      box(scene, 1.02, .32, 1.02, side * 11.1, .16, z, dark);
-      box(scene, .28, .78, .02, side * 11.1, 2.5, z + .41, amber);
-    }
-    planter(scene, side * 9.6, 7.7);
-    planter(scene, side * 3.25, -13.5);
-    for (let i = 0; i < 4; i++) serverRack(scene, side * (6 + i * 1.3), -13.8, i);
   }
+  banner(scene, x, 4.87, wallZ + .46, name, 'NIGHT OPERATIONS', color, Math.min(width - 2, 12));
+  banner(scene, x, 5.71, z + depth * .49, name, 'CAMPUS DISTRICT', color, Math.min(width - 2, 8));
+}
 
-  box(scene, 4, 4.1, .46, 0, 2.03, -14.54, dark);
-  box(scene, 1.83, 3.6, .14, -.95, 1.86, -14.25, metal);
-  box(scene, 1.83, 3.6, .14, .95, 1.86, -14.25, metal);
-  box(scene, .065, 3.58, .017, 0, 1.86, -14.173, cyan);
-  box(scene, 3.58, .09, .018, 0, 3.35, -14.173, cyan);
-  banner(scene, 0, 5.55, -14.19, 'SECURE SHIFT', 'OPERATIONS  /  TRAINING FLOOR', '#8debd1', 6.2);
+function lightPost(scene, x, z) {
+  box(scene, .35, 5.55, .35, x, 2.78, z, metal);
+  box(scene, .72, .26, .72, x, .13, z, trim);
+  box(scene, 1.55, .24, .68, x + .52, 5.44, z, dark);
+  box(scene, 1.2, .075, .51, x + .53, 5.29, z, white);
+}
 
-  for (const z of [-12.5, -3.5, 5.5]) {
-    box(scene, 24.1, .24, .28, 0, 5.4, z, metal);
-    for (const x of [-8, 0, 8]) {
-      box(scene, 2.25, .13, .28, x, 5.24, z, white);
+function tree(scene, x, z) {
+  box(scene, .38, 2.7, .43, x, 1.35, z, lambert(0x5c4d47));
+  const greens = [lambert(0x397165), lambert(0x408373), lambert(0x3a6158)];
+  for (let i = 0; i < 3; i++) {
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.65 + i * .18, 0), greens[i]);
+    crown.position.set(x + Math.sin(i * 2.4), 2.9 + i * .58, z + Math.cos(i * 2.4) * .51);
+    scene.add(crown);
+  }
+}
+
+function landmark(scene, collision) {
+  const water = lambert(0x388ca2);
+  for (const [x, z] of [[-11, 22], [11, 22], [-13, -12], [13, -13]]) {
+    const garden = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.95, .48, 8), metal);
+    garden.position.set(x, .25, z);
+    scene.add(garden);
+    const pond = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.45, .025, 8), water);
+    pond.position.set(x, .506, z);
+    scene.add(pond);
+    box(scene, .5, 1.68, .5, x, 1.24, z, cyan);
+    collision.push({ x, z, width: 6.6, depth: 6.6 });
+  }
+}
+
+function perimeter(scene) {
+  const tower = lambert(0x263341);
+  for (const x of [-58, 58]) {
+    box(scene, .48, 1.3, 109, x, .65, 0, metal);
+    for (let z = -48; z < 51; z += 8) {
+      const h = 6 + (Math.abs(z * 31) % 11);
+      box(scene, 6.6, h, 6.6, x * 1.07, h / 2, z, tower);
+      box(scene, .04, .32, 3.3, x * 1.07 - Math.sign(x) * 3.32, h - 1.2, z, cyan);
+    }
+  }
+  for (const z of [-54, 54]) {
+    box(scene, 117, 1.3, .5, 0, .65, z, metal);
+    for (let x = -52; x < 55; x += 9) {
+      const h = 5 + (Math.abs(x * 15) % 14);
+      box(scene, 7, h, 5.5, x, h / 2, z * 1.07, tower);
+      box(scene, 4.2, .34, .05, x, h - 1.2, z * 1.07 - Math.sign(z) * 2.78, cyan);
     }
   }
 }
 
-function station(scene, info, index) {
+function station(scene, id, location, collision) {
   const group = new THREE.Group();
-  group.position.set(info.x, 0, info.z);
+  group.position.set(location.x, 0, location.z - .75);
   scene.add(group);
-  const light = glow(info.color);
-  const accent = lambert(new THREE.Color(info.color).multiplyScalar(.51));
-  const platform = lambert(0x314154);
-  box(group, 4.35, .06, 4.12, 0, .035, .85, platform);
-  for (const side of [-1, 1]) {
-    box(group, .065, .017, 4.08, side * 2.15, .076, .85, light);
-    box(group, .13, 2.35, .28, side * 1.84, 1.175, -.83, trim);
-    box(group, .08, 2.1, .05, side * 1.84, 1.24, -.66, light);
-    box(group, .26, 1.11, 1.2, side * 1.5, .55, -.12, metal);
+  const accent = glow(location.color);
+  const device = location.kind === 'tablet';
+  const cart = location.kind === 'cart';
+  const locker = location.kind === 'vault';
+  if (device || cart) {
+    box(group, 2.4, .16, 1.1, 0, .78, 0, metal);
+    box(group, .17, .74, .83, -.87, .375, 0, trim);
+    box(group, .17, .74, .83, .87, .375, 0, trim);
+  } else {
+    box(group, 2.4, .13, 1.08, 0, 1.015, 0, ivory);
+    box(group, 2.23, .94, .94, 0, .47, 0, metal);
+    box(group, 2.28, .07, .08, 0, .9, .49, accent);
   }
-  box(group, 4.3, .017, .075, 0, .075, 2.89, light);
-  box(group, 3.5, .21, 1.46, 0, 1.05, -.08, accent);
-  box(group, 3.56, .055, .12, 0, 1.16, .65, light);
-  box(group, 3.1, .44, .2, 0, .64, .5, dark);
-  box(group, 1.30, .13, .83, 0, 1.24, -.01, ivory);
-  box(group, 1.27, .89, .78, 0, 1.77, -.25, ivory);
-  box(group, 1.01, .67, .055, 0, 1.79, .16, dark);
-  plate(group, .91, .58, 0, 1.79, .189, (ctx, w, h) => {
-    ctx.fillStyle = '#101b24';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = info.color;
-    ctx.font = 'bold 39px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(info.symbol, w / 2, 73);
-    ctx.fillRect(27, 24, w - 54, 4);
-    ctx.fillRect(27, 98, w - 54, 4);
-    for (let y = 0; y < h; y += 4) {
-      ctx.fillStyle = '#02081238';
-      ctx.fillRect(0, y, w, 1);
-    }
-  });
-  box(group, .9, .056, .31, 0, 1.18, .46, ivory);
-  for (let i = 0; i < 8; i++) box(group, .058, .008, .15, -.33 + i * .094, 1.213, .46, dark);
-  box(group, .47, .52, .55, 1.1, 1.42, -.2, metal);
-  box(group, .24, .033, .018, 1.1, 1.57, .087, light);
-  box(group, .44, .04, .31, -1.16, 1.21, .33, ivory);
-  banner(group, 0, 2.74, -.59, info.label, `TERMINAL 0${index + 1}`, info.color, 4.25);
-
-  const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.26), light);
-  marker.position.set(0, 1.85, 1.35);
+  if (locker) {
+    box(group, 1.43, 1.88, 1.12, 0, 1.6, -.11, metal);
+    box(group, 1.22, 1.59, .04, 0, 1.6, .46, dark);
+    box(group, .59, .055, .075, 0, 1.68, .5, accent);
+    box(group, .12, .25, .06, .33, 1.44, .5, trim);
+  } else if (!device && !cart) {
+    box(group, 1.05, .78, .75, 0, 1.49, -.11, ivory);
+    box(group, .88, .57, .045, 0, 1.52, .285, dark);
+    plate(group, .79, .46, 0, 1.52, .311, (ctx, w, h) => {
+      ctx.fillStyle = '#161e2b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = location.color;
+      ctx.fillRect(16, 19, w - 32, 5);
+      for (const [i, width] of [104, 164, 138].entries()) ctx.fillRect(18, 42 + i * 15, width, 4);
+    });
+    box(group, .75, .04, .28, 0, 1.1, .33, trim);
+  }
+  const prop = device || cart ? box(group, device ? .56 : .82, device ? .06 : .21, .43, 0, device ? .9 : .99, .08, device ? accent : ivory) : null;
+  if (device) {
+    const shelter = lambert(0x3f616e);
+    for (const x of [-1.7, 1.7]) box(group, .25, 3.1, .25, x, 1.55, -.9, shelter);
+    box(group, 3.75, .24, 1.7, 0, 3.08, -.65, shelter);
+  }
+  banner(group, 0, 3.39, -.36, location.name.toUpperCase(), '', location.color, 4.9);
+  const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.38), accent);
+  marker.position.set(0, 4.45, .65);
   group.add(marker);
-  return marker;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.37, 1.45, 20), accent);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(0, .062, 1.55);
+  group.add(ring);
+  collision.push({ x: location.x, z: location.z - .79, width: 2.4, depth: 1.27 });
+  return { id, marker, ring, prop };
 }
 
+function buildCampus(scene) {
+  const collision = [];
+  pavement(scene);
+  for (const district of districts) canopy(scene, district, collision);
+  landmark(scene, collision);
+  perimeter(scene);
+
+  for (const x of [-48, -20, -7, 7, 20, 48]) {
+    for (const z of [-44, -5.4, 6, 44]) {
+      lightPost(scene, x, z);
+      collision.push({ x, z, width: .65, depth: .65 });
+    }
+  }
+  for (const x of [-49, -16, 16, 49]) {
+    for (const z of [-42, -19, 23, 42]) {
+      tree(scene, x, z);
+      collision.push({ x, z, width: .58, depth: .58 });
+    }
+  }
+  for (const [x, z] of [[41, 27], [43, 27], [41, 24], [-40, -34], [-42, -34], [35, -39]]) {
+    box(scene, 1.55, 1.35, 1.4, x, .72, z, lambert(0x6a615e));
+    box(scene, 1.44, .1, .07, x, .86, z + .72, trim);
+    collision.push({ x, z, width: 1.55, depth: 1.4 });
+  }
+  const stations = Object.entries(locations).map(([id, location]) => station(scene, id, location, collision));
+  return { collision, stations };
+}
 function makeAvatar(scene) {
   const character = new THREE.Group();
   const rig = new THREE.Group();
@@ -289,88 +375,98 @@ function makeAvatar(scene) {
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x111923);
-  scene.fog = new THREE.Fog(0x182637, 13, 45);
-  scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x545068, 2.05));
-  const key = new THREE.DirectionalLight(0xffdfbd, 1.65);
-  key.position.set(-4, 8, 6);
+  scene.background = new THREE.Color(0x1c2941);
+  scene.fog = new THREE.Fog(0x25354d, 31, 100);
+  scene.add(new THREE.HemisphereLight(0xb4d5ff, 0x574660, 2.0));
+  const key = new THREE.DirectionalLight(0xffe2c3, 1.35);
+  key.position.set(-12, 14, 7);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0x87baff, .77);
-  fill.position.set(3, 4, -10);
-  scene.add(fill);
-
-  office(scene);
-  const markers = stations.map((info, index) => station(scene, info, index));
+  const { collision, stations } = buildCampus(scene);
   const avatar = makeAvatar(scene);
-  const camera = new THREE.PerspectiveCamera(59, 1, .12, 58);
+  const parcel = box(avatar.rig, .38, .33, .2, -.48, .88, -.03, ivory);
+  const tablet = box(avatar.rig, .24, .37, .09, .47, .88, -.03, cyan);
+  const camera = new THREE.PerspectiveCamera(59, 1, .14, 115);
   const target = new THREE.Vector3();
+  const pos = avatar.character.position;
   let facing = Math.PI;
   let movement = 0;
   let gait = 0;
-  avatar.character.position.set(0, 0, 8.85);
-  avatar.character.rotation.y = facing;
+  let orbit = 0;
+  pos.set(0, 0, 23);
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
     camera.aspect = width / height;
-    camera.fov = camera.aspect < 1.12 ? 67 : 57;
+    camera.fov = camera.aspect < 1.1 ? 64 : 57;
     camera.updateProjectionMatrix();
-    renderer.setSize(Math.round(Math.min(width * .84, 1250)), Math.round(Math.min(width * .84, 1250) / camera.aspect), false);
+    const renderWidth = Math.round(Math.min(width * .83, 1230));
+    renderer.setSize(renderWidth, Math.round(renderWidth / camera.aspect), false);
   }
 
   function clearAt(x, z) {
-    if (Math.abs(x) > 12.85 || z < -13.45 || z > 10.85) return false;
-    if (stations.some(info => Math.abs(x - info.x) < 2.1 && Math.abs(z - info.z + .35) < 1.02)) return false;
-    if (Math.abs(x) > 10.4 && Math.abs(x) < 11.8 && [-10, 0, 7].some(pillar => Math.abs(z - pillar) < .72)) return false;
-    if (z < -12.7 && (Math.abs(x) > 5.2 && Math.abs(x) < 10.5 || Math.abs(Math.abs(x) - 3.25) < .73)) return false;
-    return Math.abs(Math.abs(x) - 9.6) > .73 || Math.abs(z - 7.7) > .73;
+    return Math.abs(x) < bounds.x && Math.abs(z) < bounds.z &&
+      !collision.some(object => Math.abs(x - object.x) < object.width / 2 + .26 && Math.abs(z - object.z) < object.depth / 2 + .26);
   }
 
-  function move(x, z, dt) {
+  function move(x, z, dt, sprint) {
     movement = Math.min(1, Math.hypot(x, z));
     if (!movement) return;
-    const direction = Math.atan2(x, z);
+    const direction = Math.atan2(x, z) + orbit;
     const turn = Math.atan2(Math.sin(direction - facing), Math.cos(direction - facing));
-    facing += turn * Math.min(1, dt * 13);
-    const pos = avatar.character.position;
-    const nextX = pos.x + Math.sin(direction) * dt * 5.05;
-    const nextZ = pos.z + Math.cos(direction) * dt * 5.05;
+    facing += turn * Math.min(1, dt * 14);
+    const speed = sprint ? 14 : 8.3;
+    const nextX = pos.x + Math.sin(direction) * dt * speed;
+    const nextZ = pos.z + Math.cos(direction) * dt * speed;
     if (clearAt(nextX, pos.z)) pos.x = nextX;
     if (clearAt(pos.x, nextZ)) pos.z = nextZ;
   }
 
-  function nearby() {
-    const { x, z } = avatar.character.position;
-    return stations.find(info => Math.hypot(info.x - x, info.z + 1.28 - z) < 1.67);
-  }
-
-  function draw(dt, animate, active, cleared) {
-    const pos = avatar.character.position;
+  function draw(dt, animate, active, state) {
     avatar.character.rotation.y = facing;
-    gait += dt * 12 * movement;
+    gait += dt * 13 * movement;
     const swing = animate ? Math.sin(gait) * .55 * movement : 0;
     avatar.rig.position.y = animate ? Math.abs(Math.sin(gait)) * .074 * movement : 0;
     avatar.legs[0].rotation.x = swing;
     avatar.legs[1].rotation.x = -swing;
     avatar.arms[0].rotation.x = -swing * .84;
     avatar.arms[1].rotation.x = swing * .84;
-    for (const [index, marker] of markers.entries()) {
-      const id = stations[index].id;
-      const isNear = active?.id === id;
-      marker.material = cleared(id) ? clearedLight : marker.userData.idleMaterial;
-      marker.rotation.y += animate ? dt * 1.38 : 0;
-      marker.scale.setScalar(isNear ? 1.4 : 1);
-      marker.position.y = 1.84 + (animate ? .15 * Math.sin(performance.now() / 330 + index) : 0);
+
+    parcel.visible = state.records > 0 && state.records < 3;
+    tablet.visible = state.device === 1;
+    for (const [index, stationView] of stations.entries()) {
+      stationView.marker.visible = stationView.ring.visible = active.has(stationView.id);
+      stationView.marker.rotation.y += animate ? dt * 1.38 : 0;
+      stationView.marker.position.y = 4.45 + (animate ? .26 * Math.sin(performance.now() / 330 + index) : 0);
+      if (stationView.prop) stationView.prop.visible = stationView.id === 'tablet' ? !state.device : !state.records;
     }
-    const wide = camera.aspect >= 1.12;
-    camera.position.set(pos.x * .92 + (wide ? .85 : .27), wide ? 4.75 : 4.55, pos.z + (wide ? 5.9 : 5.2));
-    target.set(pos.x * .93, 1.32, pos.z - (wide ? 4.4 : 3.6));
+    const wide = camera.aspect >= 1.1;
+    const side = wide ? 1.25 : .38;
+    const distance = wide ? 7.8 : 6.5;
+    const sin = Math.sin(orbit);
+    const cos = Math.cos(orbit);
+    const offsetX = side * cos + distance * sin;
+    const offsetZ = distance * cos - side * sin;
+    let follow = 1;
+    for (let amount = .14; amount < 1; amount += .1) {
+      const x = pos.x + offsetX * amount;
+      const z = pos.z + offsetZ * amount;
+      if (collision.some(object => object.tall && Math.abs(x - object.x) < object.width / 2 + .22 && Math.abs(z - object.z) < object.depth / 2 + .22)) {
+        follow = Math.max(.12, amount - .12);
+        break;
+      }
+    }
+    camera.position.set(pos.x + offsetX * follow, (wide ? 6.15 : 5.7) * (.62 + follow * .38), pos.z + offsetZ * follow);
+    const ahead = (wide ? 5.1 : 4.3) * follow;
+    target.set(pos.x - sin * ahead, 1.35, pos.z - cos * ahead);
     camera.lookAt(target);
     renderer.render(scene, camera);
   }
 
-  for (const marker of markers) marker.userData.idleMaterial = marker.material;
-
-  return { resize, move, nearby, draw, position: avatar.character.position };
+  return {
+    resize, move, draw, position: pos,
+    rotate(amount) { orbit += amount; },
+    bearing() { return orbit; },
+    reset() { pos.set(0, 0, 23); orbit = 0; facing = Math.PI; }
+  };
 }

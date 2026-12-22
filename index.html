@@ -2,107 +2,70 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore a retro 3D workplace and practice phishing defense, account safety and protecting patient information.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Patrol a retro 3D healthcare campus and stop four cybersecurity incidents.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Secure Shift | Cybersecurity Training Arcade</title>
+  <title>Secure Shift | Night Patrol</title>
   <link rel="icon" href="./assets/favicon.png">
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./game.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="topbar">
-    <div class="shell top-inner">
-      <a class="brand" href="./" aria-label="Secure Shift home">
-        <span class="brand-icon" aria-hidden="true">▣</span>
-        <span>Secure<span class="brand-accent">Shift</span><small>TRAINING ARCADE</small></span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a class="nav-current" href="#game-title">Training floor</a>
-        <button class="nav-link" type="button" data-open="field-guide">Field guide</button>
-      </nav>
-      <button type="button" class="progress-chip" data-open="progress"><span aria-hidden="true">◈</span> <span id="xp">0 XP</span><span class="sr-only">, view my progress</span></button>
+  <main id="landing">
+    <div class="landing-art" aria-hidden="true"></div>
+    <div class="landing-content">
+      <p class="signal-label"><i></i> CAMPUS SECURITY SIMULATION</p>
+      <h1>Secure Shift<span>Night Patrol</span></h1>
+      <p class="intro">The campus is quiet. Dispatch has four open incidents. Walk the grounds, pick up the trail, and stop small security mistakes from spreading.</p>
+      <button id="play" class="button primary" type="button">Play Night Patrol <span aria-hidden="true">→</span></button>
+      <p class="landing-note">Keyboard or touch · Progress saves on this device</p>
     </div>
-  </header>
-
-  <main id="main" class="shell">
-    <section class="training-floor" aria-labelledby="game-title">
-      <div class="floor-heading">
-        <div>
-          <p class="eyebrow"><span class="signal"></span> CYBERSECURITY TRAINING GAME</p>
-          <h1 id="game-title">Training Floor</h1>
-        </div>
-        <div class="floor-objective">
-          <span class="objective-icon" aria-hidden="true">◇</span>
-          <div><strong>Shift objective</strong><span>Find and clear all four terminals</span></div>
-        </div>
-      </div>
-      <div class="game-frame" id="game-frame">
-        <div class="scene" id="scene">
-          <canvas id="world" tabindex="0" aria-label="3D training floor" aria-describedby="controls-description"></canvas>
-          <div class="scanlines" aria-hidden="true"></div>
-          <div class="location" aria-hidden="true"><span class="signal"></span> OPERATIONS / FLOOR 01</div>
-          <div class="radar" id="radar" aria-hidden="true">
-            <span>FLOOR MAP</span>
-            <canvas id="map" width="144" height="116"></canvas>
-          </div>
-          <div class="game-intro" id="game-intro">
-            <div class="intro-copy"><strong>Ready for your shift?</strong><span>Explore the floor and approach a terminal to begin a mission.</span></div>
-            <button id="start" type="button" class="button primary" disabled>Enter floor <span aria-hidden="true">→</span></button>
-          </div>
-          <div id="terminal-hud" class="terminal-hud" hidden>
-            <div id="nearby-status" role="status"></div>
-            <button id="interact" class="button primary" type="button" hidden>Use terminal <span aria-hidden="true">↵</span></button>
-          </div>
-          <div class="touch-pad" id="touch-pad" aria-label="Touch movement" hidden>
-            <button type="button" class="move-up" data-move="up" aria-label="Move forward">▲</button>
-            <button type="button" class="move-left" data-move="left" aria-label="Move left">◀</button>
-            <button type="button" class="move-down" data-move="down" aria-label="Move backward">▼</button>
-            <button type="button" class="move-right" data-move="right" aria-label="Move right">▶</button>
-          </div>
-          <div class="game-fallback" id="game-fallback" hidden>
-            <h2>3D floor unavailable</h2>
-            <p>You can still complete all four simulations from the mission log.</p>
-            <a class="button primary" href="#missions">Open mission log</a>
-          </div>
-        </div>
-        <div class="control-bar" id="controls-description">
-          <span class="desktop-controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys <strong>Move</strong></span>
-          <span class="desktop-controls"><kbd>E</kbd> <strong>Use terminal</strong></span>
-          <span class="touch-controls"><strong>Move with the arrow pad. Tap a nearby terminal’s action to use it.</strong></span>
-          <a href="#missions">Open mission log <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="missions" id="missions" aria-labelledby="mission-title">
-      <div class="section-top">
-        <div>
-          <h2 id="mission-title">Mission log</h2>
-          <p>Find these terminals on the training floor, or open a mission here.</p>
-        </div>
-        <button type="button" class="progress-card" data-open="progress">
-          <span id="count">0 / 4 complete</span>
-          <progress id="completion" value="0" max="4" aria-label="Missions completed"></progress>
-        </button>
-      </div>
-      <div class="mission-grid" id="mission-grid"></div>
-    </section>
-    <noscript><p>Enable JavaScript to play the training missions.</p></noscript>
+    <button class="text-button landing-guide" type="button" data-panel="guide">Field guide</button>
+    <noscript><p>Enable JavaScript to play.</p></noscript>
   </main>
-  <footer class="shell footer">
-    <span><strong>SecureShift</strong> <span class="divider">/</span> Workplace security training</span>
-    <span>Fictional scenarios · Progress stays in this browser</span>
-  </footer>
+
+  <section id="game" aria-label="Night Patrol game" hidden>
+    <canvas id="world" tabindex="0" aria-label="3D campus. Move with WASD or the arrow keys. Press E to take the available action."></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="game-top">
+      <div class="patch"><span class="signal-label"><i></i> NIGHT PATROL</span><strong id="progress">0 / 4 contained</strong></div>
+      <div class="game-actions">
+        <button type="button" class="button hud-button" data-panel="dispatch">Dispatch <kbd>J</kbd></button>
+        <button type="button" class="button hud-button" id="exit">Exit <kbd>Esc</kbd></button>
+      </div>
+    </header>
+
+    <div id="tracker" class="tracker" hidden>
+      <span id="tracker-direction" aria-hidden="true">↑</span>
+      <div><strong id="tracker-name"></strong><span id="tracker-distance"></span></div>
+    </div>
+    <div class="radar" id="radar">
+      <div><span>CAMPUS MAP</span><strong>N ↑</strong></div>
+      <canvas id="map" width="236" height="220" aria-label="Campus map with north at the top"></canvas>
+    </div>
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <div class="prompt" id="prompt" hidden>
+      <p id="prompt-location" class="signal-label"></p>
+      <p id="prompt-detail"></p>
+      <button type="button" id="interact" class="button primary"><span id="action-label"></span><kbd>E</kbd></button>
+    </div>
+
+    <div class="touch-pad" id="touch-pad" aria-label="Touch movement">
+      <button type="button" class="up" data-move="up" aria-label="Move north">▲</button>
+      <button type="button" class="left" data-move="left" aria-label="Move west">◀</button>
+      <button type="button" class="down" data-move="down" aria-label="Move south">▼</button>
+      <button type="button" class="right" data-move="right" aria-label="Move east">▶</button>
+    </div>
+    <div class="game-help"><kbd>WASD</kbd> or arrows to move <span>·</span> <kbd>Shift</kbd> to run <span>·</span> Drag or <kbd>Z</kbd><kbd>X</kbd> to look <span>·</span> <kbd>E</kbd> to act</div>
+    <section id="loading" class="loading" role="status"><p>Opening the campus…</p></section>
+    <section id="unavailable" class="loading" hidden><p>This browser couldn’t start the 3D game. Night Patrol requires WebGL 2.</p><button type="button" class="button primary" id="return">Return to title</button></section>
+  </section>
 
   <dialog id="overlay" aria-labelledby="panel-title">
-    <div class="window-bar">
-      <span><span aria-hidden="true">▣</span> <span id="window-label">SECURESHIFT</span></span>
-      <button id="close" type="button" aria-label="Close dialog">×</button>
-    </div>
+    <div class="window-bar"><span>SECURE SHIFT / CAMPUS NETWORK</span><button id="close" type="button" aria-label="Close panel">×</button></div>
     <div id="panel"></div>
   </dialog>
 </body>
