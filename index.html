@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice phishing defense, account safety and protecting patient information in a retro cybersecurity arcade.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Secure Shift | Cybersecurity Training Arcade</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="Secure Shift home">
+        <span class="brand-icon" aria-hidden="true">▣</span>
+        <span>Secure<span class="brand-accent">Shift</span><small>TRAINING ARCADE</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-current" href="#missions">Missions</a>
+        <button class="nav-link" type="button" data-open="field-guide">Field guide</button>
+      </nav>
+      <button type="button" class="progress-chip" data-open="progress"><span aria-hidden="true">◈</span> <span id="xp">0 XP</span><span class="sr-only">, view my progress</span></button>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-art" src="./assets/workstation.webp" width="1200" height="800" alt="">
+      <div class="hero-content">
+        <p class="eyebrow"><span class="signal"></span> CYBERSECURITY TRAINING</p>
+        <h1 id="hero-title">Clock in.<br><em>Stay secure.</em></h1>
+        <p class="hero-copy">Your shift starts here. Spot scams, protect patient data, and build habits that keep your workplace safe.</p>
+        <div class="hero-actions">
+          <button id="start" type="button" class="button primary">Start training <span aria-hidden="true">→</span></button>
+          <span class="time"><span aria-hidden="true">◷</span> About 10 min</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="missions" id="missions" aria-labelledby="mission-title">
+      <div class="section-top">
+        <div>
+          <h2 id="mission-title">Choose your mission</h2>
+          <p>Four short simulations for the decisions you make at work.</p>
+        </div>
+        <button type="button" class="progress-card" data-open="progress">
+          <span id="count">0 / 4 complete</span>
+          <progress id="completion" value="0" max="4" aria-label="Missions completed"></progress>
+        </button>
+      </div>
+      <div class="mission-grid" id="mission-grid"></div>
+    </section>
+    <noscript><p>Enable JavaScript to play the training missions.</p></noscript>
+  </main>
+  <footer class="shell footer">
+    <span><strong>SecureShift</strong> <span class="divider">/</span> Workplace security training</span>
+    <span>Fictional scenarios · Progress stays in this browser</span>
+  </footer>
+
+  <dialog id="overlay" aria-labelledby="panel-title">
+    <div class="window-bar">
+      <span><span aria-hidden="true">▣</span> <span id="window-label">SECURESHIFT</span></span>
+      <button id="close" type="button" aria-label="Close dialog">×</button>
+    </div>
+    <div id="panel"></div>
+  </dialog>
+</body>
+</html>
