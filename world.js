@@ -312,6 +312,26 @@ function buildCampus(scene) {
   const stations = Object.entries(locations).map(([id, location]) => station(scene, id, location, collision));
   return { collision, stations };
 }
+
+function batchScenery(scene, stations) {
+  const movable = new Set(stations.map(station => station.prop));
+  const batches = new Map();
+  scene.updateMatrixWorld(true);
+  scene.traverse(mesh => {
+    if (mesh.geometry !== surface || movable.has(mesh)) return;
+    if (!batches.has(mesh.material)) batches.set(mesh.material, []);
+    batches.get(mesh.material).push(mesh);
+  });
+  for (const [material, meshes] of batches) {
+    if (meshes.length < 2) continue;
+    const batch = new THREE.InstancedMesh(surface, material, meshes.length);
+    for (const [index, mesh] of meshes.entries()) {
+      batch.setMatrixAt(index, mesh.matrixWorld);
+      mesh.removeFromParent();
+    }
+    scene.add(batch);
+  }
+}
 function makeAvatar(scene) {
   const character = new THREE.Group();
   const rig = new THREE.Group();
@@ -382,6 +402,7 @@ export function createWorld(canvas) {
   key.position.set(-12, 14, 7);
   scene.add(key);
   const { collision, stations } = buildCampus(scene);
+  batchScenery(scene, stations);
   const avatar = makeAvatar(scene);
   const parcel = box(avatar.rig, .38, .33, .2, -.48, .88, -.03, ivory);
   const tablet = box(avatar.rig, .24, .37, .09, .47, .88, -.03, cyan);
